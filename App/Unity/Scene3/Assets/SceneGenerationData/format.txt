@@ -1,0 +1,11 @@
+{
+    "object_class" : object class (predetermined),
+    "x": x position of box (meters),
+    "y": y position of box (meters),
+    "z": z position of box (meters),
+    "theta": rotation of box,
+    "bounding_x": width of box (meters),
+    "bounding_y": height of box (meters),
+    "bounding_z": depth of box (meters),
+}
+Note: the origin of the bounding box is at the bottom of the box, not the actual center
