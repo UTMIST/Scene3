@@ -1,6 +1,7 @@
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
 
 public class Player : MonoBehaviour
 {
@@ -24,7 +25,7 @@ public class Player : MonoBehaviour
     {
         Vector2 moveValue = moveAction.ReadValue<Vector2>();
         Vector2 lookValue = lookAction.ReadValue<Vector2>();
-        transform.Translate(Time.deltaTime * moveSpeed * (transform.forward * moveValue.y + transform.right * moveValue.x));
+        transform.Translate(Time.deltaTime * moveSpeed * new Vector3(moveValue.x, 0.0f, moveValue.y).normalized, Space.Self);
 
         float maxPitchChangeThisFrame = MAX_PITCH - currentPitch;
         float minPitchChangeThisFrame = -MAX_PITCH - currentPitch;
