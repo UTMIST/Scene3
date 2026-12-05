@@ -1,0 +1,11 @@
+# Image / video processing
+opencv-python>=4.10
+pillow
+numpy>=2.0
+
+# Tensors
+torch
+torchvision
+
+# Testing
+pytest
