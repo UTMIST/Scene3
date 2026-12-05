@@ -48,10 +48,10 @@ The pipeline has two stages. Frames are passed between them as a list of RGB `PI
 | Function | Description |
 | --- | --- |
 | `load_images_as_tensor(path, interval=None)` | `load_frames` followed by `preprocess`. |
-| Command-line tool | `<path> -o out.pt [--interval K]` saves the tensor and the indices of the frames used. |
+
 
 ## Testing
 
 - Tests generate their own images and a short video, so no dataset is needed.
 - Each function gets its own tests: sort order, interval sampling, RGB channel order, output size rules, shape, dtype and value range.
-- An end-to-end test checks that our output matches Speed3R's `load_images_as_tensor(path, interval, round_patch=56)` on the same input.
+- An end-to-end test checks that our output matches Speed3R's `load_images_as_tensor(path, interval, round_patch=14)` on the same input.
