@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
-using UnityEngine.UIElements;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class SceneGenerator : MonoBehaviour
 {
@@ -9,7 +12,14 @@ public class SceneGenerator : MonoBehaviour
     private TextAsset sceneData;
 
     [Serializable]
-    struct Model
+    public struct ModelEntry
+    {
+        public string objectClass;
+        public Model model;
+    }
+
+    [Serializable]
+    public struct Model
     {
         public GameObject prefab;
         public Vector3 size;
@@ -29,23 +39,22 @@ public class SceneGenerator : MonoBehaviour
         public float bounding_z;
     }
 
-    // Struct which matches the json format
+    [Serializable]
     struct Data
     {
         public BoundingData[] objects;
     }
 
     [SerializeField]
-    private Dictionary<string, Model> modelTable;
-    [SerializeField]
+    private List<ModelEntry> modelEntries = new();
+
+    private Dictionary<string, Model> modelTable = new();
     private Dictionary<string, Model> processedModelTable;
 
-
     [Header("Debug")]
-    // fallback used when object class isn't recognizec
-    private Mesh boxmesh; 
+    private Mesh boxmesh;
     private Material boxMaterial;
-    
+
     private enum DebugMode
     {
         Off,
@@ -56,18 +65,38 @@ public class SceneGenerator : MonoBehaviour
     [SerializeField]
     private DebugMode debugMode = DebugMode.Off;
 
+    public string ActiveImagePath { get; private set; }
+
     void ProcessModelTable()
     {
-        processedModelTable = new();
+        modelTable = new Dictionary<string, Model>(StringComparer.OrdinalIgnoreCase);
+        foreach (ModelEntry entry in modelEntries)
+        {
+            if (!string.IsNullOrWhiteSpace(entry.objectClass) && entry.model.prefab != null)
+            {
+                modelTable[entry.objectClass.Trim()] = entry.model;
+            }
+        }
+
+        processedModelTable = new Dictionary<string, Model>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, Model> pair in modelTable)
         {
             Model model = pair.Value;
             if (pair.Value.size.x <= 0 || pair.Value.size.y <= 0 || pair.Value.size.z <= 0)
             {
                 print("Model " + pair.Key + " does not contain a size, generating default from mesh data");
-                Mesh mesh = model.prefab.GetComponent<MeshFilter>().sharedMesh;
-                model.size = mesh.bounds.size;
-                model.offset = (mesh.bounds.extents.y - mesh.bounds.center.y) * Vector3.up;
+                MeshFilter mf = model.prefab.GetComponentInChildren<MeshFilter>();
+                if (mf != null && mf.sharedMesh != null)
+                {
+                    Mesh mesh = mf.sharedMesh;
+                    model.size = mesh.bounds.size;
+                    model.offset = (mesh.bounds.extents.y - mesh.bounds.center.y) * Vector3.up;
+                }
+                else
+                {
+                    model.size = Vector3.one;
+                    model.offset = Vector3.zero;
+                }
             }
             processedModelTable.Add(pair.Key, model);
         }
@@ -75,18 +104,23 @@ public class SceneGenerator : MonoBehaviour
 
     void InstantiateDebugModel(BoundingData bound)
     {
-        GameObject obj = new("Debug " + bound.object_class, new Type[]{typeof(MeshFilter), typeof(MeshRenderer)});
+        GameObject obj = new("Debug " + bound.object_class, new Type[] { typeof(MeshFilter), typeof(MeshRenderer) });
         obj.transform.Translate(bound.pos_x, bound.pos_y + bound.bounding_y / 2, bound.pos_z, Space.World);
         obj.transform.Rotate(Vector3.up, bound.theta, Space.World);
         obj.transform.localScale = new Vector3(bound.bounding_x, bound.bounding_y, bound.bounding_z);
-        MeshFilter filter = obj.GetComponent<MeshFilter>();
         obj.GetComponent<MeshFilter>().mesh = boxmesh;
         obj.GetComponent<MeshRenderer>().material = boxMaterial;
     }
 
     void InstantiateModel(BoundingData bound, IReadOnlyDictionary<string, Model> models)
     {
-        Model model = models[bound.object_class];
+        if (!models.TryGetValue(bound.object_class, out Model model))
+        {
+            Debug.LogWarning($"[SceneGenerator] No prefab registered for '{bound.object_class}', rendering debug box instead.");
+            InstantiateDebugModel(bound);
+            return;
+        }
+
         Vector3 position = new Vector3(bound.pos_x, bound.pos_y, bound.pos_z) + model.offset * bound.bounding_y / model.size.y;
         GameObject wrapper = new("Instantiated " + bound.object_class);
         GameObject obj = Instantiate(model.prefab);
@@ -98,14 +132,52 @@ public class SceneGenerator : MonoBehaviour
         wrapper.transform.localScale = new Vector3(bound.bounding_x / model.size.x, bound.bounding_y / model.size.y, bound.bounding_z / model.size.z);
         print(bound.object_class + new Vector3(bound.bounding_x, bound.bounding_y, bound.bounding_z).ToString() + model.size.ToString());
     }
-    
+
+    private string ResolveSceneJson()
+    {
+#if UNITY_EDITOR
+        bool launchedFromDropBox = EditorPrefs.GetBool("Scene3_DropBox_Launched", false);
+        string droppedPath = EditorPrefs.GetString("Scene3_DropBox_ImagePath", string.Empty);
+        EditorPrefs.SetBool("Scene3_DropBox_Launched", false);
+
+        if (launchedFromDropBox && !string.IsNullOrEmpty(droppedPath))
+        {
+            ActiveImagePath = droppedPath;
+            Debug.Log($"[SceneGenerator] Received DropBox image: {ActiveImagePath}");
+
+            // Look for a matching sidecar JSON generated by Stage 2 (e.g., room.png -> room.json)
+            string sidecarJsonPath = Path.ChangeExtension(droppedPath, ".json");
+            if (File.Exists(sidecarJsonPath))
+            {
+                Debug.Log($"[SceneGenerator] Loading Stage 2 JSON from: {sidecarJsonPath}");
+                return File.ReadAllText(sidecarJsonPath);
+            }
+
+            Debug.Log("[SceneGenerator] No sidecar .json found next to image yet; falling back to assigned sceneData.");
+        }
+#endif
+        return sceneData != null ? sceneData.text : string.Empty;
+    }
+
     void Start()
     {
         boxmesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-        boxMaterial = new Material(Shader.Find("Standard"));
+        boxMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
         ProcessModelTable();
 
-        Data data = JsonUtility.FromJson<Data>(sceneData.ToString());
+        string jsonText = ResolveSceneJson();
+        if (string.IsNullOrWhiteSpace(jsonText))
+        {
+            Debug.LogWarning("[SceneGenerator] No JSON scene data available to generate.");
+            return;
+        }
+
+        Data data = JsonUtility.FromJson<Data>(jsonText);
+        if (data.objects == null)
+        {
+            return;
+        }
+
         foreach (BoundingData bound in data.objects)
         {
             if (debugMode == DebugMode.On || debugMode == DebugMode.Mixed)
