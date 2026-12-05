@@ -7,7 +7,7 @@ IMAGE_EXTS = ('.png', '.jpg', '.jpeg')
 VIDEO_EXTS = ('.mp4')
 
 
-def read_images(path, interval=1):
+def read_images(path, interval=1) -> list[Image.Image]:
     """
     Read images from a directory or a file into a list of PIL.Image objects.
     """
@@ -33,7 +33,7 @@ def read_images(path, interval=1):
     return sources
 
 
-def read_video(path, interval=1):
+def read_video(path, interval=1) -> list[Image.Image]:
     """
     Read video frames from a file into a list of PIL.Image objects.
     """
@@ -58,7 +58,7 @@ def read_video(path, interval=1):
     return sources
 
 
-def load_frames(path, interval=None):
+def load_frames(path, interval=None) -> list[Image.Image]:
     if osp.isdir(path) or path.lower().endswith(IMAGE_EXTS):
         return read_images(path, interval if interval is not None else 1)
 

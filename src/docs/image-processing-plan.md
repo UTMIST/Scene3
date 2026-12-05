@@ -40,7 +40,7 @@ The pipeline has two stages. Frames are passed between them as a list of RGB `PI
 
 | Function | Description |
 | --- | --- |
-| `compute_target_size(w, h, pixel_limit=255000, patch=56)` | Find the output size: keep the aspect ratio, round each side to a multiple of `patch`, and stay within `pixel_limit`. |
+| `compute_target_size(w, h, pixel_limit=255000, patch=14)` | Find the output size: keep the aspect ratio, round each side to a multiple of `patch`, and stay within `pixel_limit`. |
 | `preprocess(frames, pixel_limit=255000, patch=56)` | Compute the size from the first frame, resize every frame to it with LANCZOS, and stack the frames into a `(N, 3, H, W)` float tensor in `[0, 1]`. |
 
 ### 3. Putting it together
