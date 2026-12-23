@@ -71,7 +71,7 @@ class GenericMLP(nn.Module):
 
         # variable dropout is the probability or dropout rate 
         if dropout is not None:
-        b v    if not isinstance(dropout, list):
+             if not isinstance(dropout, list):
                 dropout = [dropout for _ in range(len(hidden_dims))]
         layers = []
         prev_dim = input_dim
@@ -113,6 +113,6 @@ class GenericMLP(nn.Module):
     def forward(self, x):
         output = self.layers(x)
         return output 
-# I don't know what this is 
+ 
 def get_clones(module, N):
     return nn.ModuleList([copy.deepcopy(module) for i in range(N)])
