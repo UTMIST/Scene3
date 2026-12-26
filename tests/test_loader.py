@@ -72,6 +72,22 @@ def test_read_video_interval(tmp_path, make_video):
     np.testing.assert_allclose(values, [0, 80, 160], atol=3)
 
 
+@pytest.mark.parametrize("interval", [0, -1])
+def test_read_images_invalid_interval(tmp_path, make_image, interval):
+    """Check that a zero or negative interval raises instead of crashing or returning nothing."""
+    make_image(tmp_path / "a.png")
+    with pytest.raises(ValueError):
+        read_images(str(tmp_path), interval=interval)
+
+
+@pytest.mark.parametrize("interval", [0, -1])
+def test_read_video_invalid_interval(tmp_path, make_video, interval):
+    """Check that a zero or negative interval raises instead of dividing by zero."""
+    path = make_video(tmp_path / "v.mp4", num_frames=3)
+    with pytest.raises(ValueError):
+        read_video(str(path), interval=interval)
+
+
 def test_load_frames_default_intervals(tmp_path, make_image, make_video):
     """Check the default interval: 1 for folders, 10 for videos."""
     for n in range(5):

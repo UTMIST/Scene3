@@ -7,13 +7,11 @@ import torch
 from PIL import Image
 
 from src.dataset.loader import load_frames
-from src.dataset.preprocessing import compute_output_size, preprocess
+from src.dataset.preprocessing import compute_output_size, preprocess, DEFAULT_PIXEL_LIMIT, DEFAULT_PATCH
 
 
-PIXEL_LIMIT = 255000
 
-
-def reference_target_size(w, h, pixel_limit=PIXEL_LIMIT, patch=14):
+def reference_target_size(w, h, pixel_limit=DEFAULT_PIXEL_LIMIT, patch=DEFAULT_PATCH):
     """Speed3R's sizing rule from load_images_as_tensor, rewritten for comparison."""
     scale = math.sqrt(pixel_limit / (w * h)) if w * h > 0 else 1
     w_target, h_target = w * scale, h * scale
@@ -66,7 +64,7 @@ def test_multiple_of_patch_and_within_limit(patch):
         W, H = target_size(w, h, patch=patch)
         assert isinstance(W, int) and isinstance(H, int), (w, h)
         assert W % patch == 0 and H % patch == 0, (w, h, W, H)
-        assert W * H <= PIXEL_LIMIT, (w, h, W, H)
+        assert W * H <= DEFAULT_PIXEL_LIMIT, (w, h, W, H)
 
 
 @pytest.mark.parametrize("patch", [14, 56])
@@ -74,23 +72,23 @@ def test_each_side_within_one_patch_of_exact_scale(patch):
     """Check that the aspect ratio is kept: each side is less than one patch from the exact scaled size."""
     for w, h in random_sizes():
         W, H = target_size(w, h, patch=patch)
-        scale = math.sqrt(PIXEL_LIMIT / (w * h))
+        scale = math.sqrt(DEFAULT_PIXEL_LIMIT / (w * h))
         assert abs(W - w * scale) < patch, (w, h, W)
         assert abs(H - h * scale) < patch, (w, h, H)
 
 
 def test_small_image_is_upscaled():
     """Check that a small image is enlarged to near the pixel limit, not left as-is."""
-    W, H = target_size(100, 100, patch=14)
-    assert W * H > 0.9 * PIXEL_LIMIT
+    W, H = target_size(100, 100, patch=DEFAULT_PATCH)
+    assert W * H > 0.9 * DEFAULT_PIXEL_LIMIT
 
 
 def test_overshoot_is_trimmed():
     """Check an input whose first rounding exceeds the limit, so the while loop must run."""
     patch = 56
-    scale = math.sqrt(PIXEL_LIMIT / (1920 * 1080))
+    scale = math.sqrt(DEFAULT_PIXEL_LIMIT / (1920 * 1080))
     k, m = round(1920 * scale / patch), round(1080 * scale / patch)
-    assert (k * patch) * (m * patch) > PIXEL_LIMIT, "Input no longer triggers the loop"
+    assert (k * patch) * (m * patch) > DEFAULT_PIXEL_LIMIT, "Input no longer triggers the loop"
     assert target_size(1920, 1080, patch=patch) == (672, 336)
 
 
@@ -166,3 +164,14 @@ def test_preprocess_does_not_modify_input():
 def test_preprocess_empty():
     """Check that no frames returns an empty tensor."""
     assert preprocess([]).numel() == 0
+
+
+@pytest.mark.parametrize("patch", [14, 56])
+def test_preprocess_output_size(patch):
+    """Check that preprocess resizes frames to compute_output_size."""
+    frames = [solid((255, 0, 0), (640, 480)), solid((0, 255, 0), (640, 480))]
+    W, H = compute_output_size(frames[0], patch=patch)
+    tensor = preprocess(frames, patch=patch)
+    assert tensor.shape[-2:] == (H, W)
+    assert H % patch == 0 and W % patch == 0
+    assert H * W <= DEFAULT_PIXEL_LIMIT

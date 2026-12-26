@@ -6,7 +6,10 @@ from torchvision import transforms
 from .loader import load_frames
 
 
-def compute_output_size(img, pixel_limit=255000, patch=14) -> tuple[int, int]:
+DEFAULT_PIXEL_LIMIT = 255000
+DEFAULT_PATCH = 14
+
+def compute_output_size(img, pixel_limit=DEFAULT_PIXEL_LIMIT, patch=DEFAULT_PATCH) -> tuple[int, int]:
     """compute the output size of the image for the model"""
     w, h = img.size
 
@@ -23,7 +26,7 @@ def compute_output_size(img, pixel_limit=255000, patch=14) -> tuple[int, int]:
     TARGET_W, TARGET_H = max(1, k) * patch, max(1, m) * patch
     return TARGET_W, TARGET_H
 
-def preprocess(sources, pixel_limit=255000, patch=14) -> torch.Tensor:
+def preprocess(sources, pixel_limit=DEFAULT_PIXEL_LIMIT, patch=DEFAULT_PATCH) -> torch.Tensor:
     """transform the images into tensors of shape (N, C, H, W)"""
 
     if not sources:
@@ -46,6 +49,6 @@ def preprocess(sources, pixel_limit=255000, patch=14) -> torch.Tensor:
     return torch.stack(tensor_list, dim=0)
 
 
-def load_images_as_tensor(path, interval=None, pixel_limit=255000, patch=14) -> torch.Tensor:
+def load_images_as_tensor(path, interval=None, pixel_limit=DEFAULT_PIXEL_LIMIT, patch=DEFAULT_PATCH) -> torch.Tensor:
     """end to end processing of images into tensors for Speed3R format."""
     return preprocess(load_frames(path, interval), pixel_limit, patch)

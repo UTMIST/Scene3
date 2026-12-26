@@ -5,7 +5,7 @@ from PIL import Image
 
 IMAGE_EXTS = ('.png', '.jpg', '.jpeg')
 VIDEO_EXTS = ('.mp4')
-
+IMAGE_FORMAT = 'RGB'
 
 def read_images(path, interval=1) -> list[Image.Image]:
     """
@@ -13,18 +13,21 @@ def read_images(path, interval=1) -> list[Image.Image]:
     """
     sources = []
 
+    if interval < 1:
+        raise ValueError(f"Invalid interval: {interval}")
+
     if osp.isdir(path):
         img_paths = sorted([x for x in os.listdir(path) if x.lower().endswith(IMAGE_EXTS)])
 
         for i in range(0, len(img_paths), interval):
             img_path = osp.join(path, img_paths[i])
             try:
-                sources.append(Image.open(img_path).convert('RGB'))
+                sources.append(Image.open(img_path).convert(IMAGE_FORMAT))
             except Exception as e:
                 print(f"Could not load image {img_paths[i]}: {e}")
     elif osp.isfile(path) and path.lower().endswith(IMAGE_EXTS):
         try:
-            sources.append(Image.open(path).convert('RGB'))
+            sources.append(Image.open(path).convert(IMAGE_FORMAT))
         except Exception as e:
             print(f"Could not load image {path}: {e}")
     else:
@@ -39,7 +42,10 @@ def read_video(path, interval=1) -> list[Image.Image]:
     """
     sources = []
 
-    if path.lower().endswith('.mp4'):
+    if interval < 1:
+        raise ValueError(f"Invalid interval: {interval}")
+
+    if path.lower().endswith(VIDEO_EXTS):
         cap = cv2.VideoCapture(path)
         if not cap.isOpened(): raise IOError(f"Cannot open video file: {path}")
 
