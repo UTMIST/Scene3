@@ -1,5 +1,5 @@
 import torch
-from set_abstraction_main import SetAbstractionMLP, set_abstraction, ball_query
+from src.model.set_abstraction import SetAbstractionMLP, set_abstraction, ball_query
 
 # Test if points outside the ball query radius are replaced with the closest point's index 
 def test_points_outside_radius_are_replaced():
