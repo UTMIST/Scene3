@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from generic_MLP import GenericMLP
+from src.model.generic_MLP import GenericMLP
 
 class SetAbstractionMLP(nn.Module):
     # Turns each group of neighbouring points into one feature vector
