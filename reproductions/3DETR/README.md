@@ -107,10 +107,20 @@ The script processes the selected number of scenes from each available sensor di
 
 The tests verify that the SUN RGB-D loader reads RGB, depth, intrinsics, and `Rtilt` correctly. They also check that point-cloud geometry follows the MATLAB toolbox’s one-based pixel indexing, `(X, Z, -Y)` axis order, and gravity alignment.
 
-From `reproductions/3DETR/`, activate the virtual environment and install the dependencies with `python -m pip install -r requirements.txt`. Then run the point-cloud tests.
+From `reproductions/3DETR/`, activate the virtual environment and install the dependencies with `python -m pip install -r requirements.txt`.
+
+### Run a single test file
+
+Replace `tests/test_point_cloud.py` with the path to any test file under `tests/`.
 
 ```bash
-python -m pytest -v -s tests
+python -m pytest -v -s tests/test_point_cloud.py
+```
+
+### Run all tests in `tests/`
+
+```bash
+python -m pytest -v -s tests/
 ```
 
 `-v` lists each test and its result. `-s` shows the verification logs.
