@@ -46,7 +46,7 @@ class SetAbstractionMLP(nn.Module):
             batch_size, self.output_channels, num_centroids, num_neighbors)
 
         # Max pooling over the neighbors
-        return grouped_features.max(dim=-1).values
+        return grouped_features.max(dim=-1).values.permute(2, 0, 1)
 
 
 def ball_query(radius, num_neighbors, all_points, centroids):
