@@ -33,13 +33,13 @@ def test_shifting_the_cloud_changes_nothing():
 def test_centroid_order_is_preserved():
     points, centroids, mlp = make_inputs()
     order = torch.randperm(128)
-    assert torch.allclose(run(points, centroids, mlp)[:, :, order],
+    assert torch.allclose(run(points, centroids, mlp)[order],
                           run(points, centroids[:, order], mlp), atol=1e-5)
 
 # Checks that a cloud gets the same features whether it is processed alone or in a batch
 def test_clouds_in_a_batch_are_independent():
     points, centroids, mlp = make_inputs()
-    assert torch.allclose(run(points, centroids, mlp)[1:],
+    assert torch.allclose(run(points, centroids, mlp)[:, 1:],
                           run(points[1:], centroids[1:], mlp), atol=1e-5)
 
 # Checks that every parameter receives a finite gradient during backpropagation
